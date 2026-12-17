@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Smartphone,
   Headphones,
-  Barcode,
   ShoppingCart,
   Receipt,
   Truck,
