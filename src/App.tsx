@@ -4,10 +4,10 @@ import { Dashboard } from "./components/Dashboard";
 import { POSBilling } from "./components/POSBilling";
 import { DevicesPage } from "./components/DevicesPage";
 import { AccessoriesPage } from "./components/AccessoriesPage";
-import { ImeiStockPage } from "./components/ImeiStockPage";
-import { LowStockAlertsPage } from "./components/LowStockAlertsPage";
+// import { ImeiStockPage } from "./components/ImeiStockPage";
+// import { LowStockAlertsPage } from "./components/LowStockAlertsPage";
 import { SalesInvoicesPage } from "./components/SalesInvoicesPage";
-import { PurchasesSuppliersPage } from "./components/PurchasesSuppliersPage";
+// import { PurchasesSuppliersPage } from "./components/PurchasesSuppliersPage";
 import { RepairServicingPage } from "./components/RepairServicingPage";
 import { CustomersWarrantyPage } from "./components/CustomersWarrantyPage";
 import { ReportsProfitPage } from "./components/ReportsProfitPage";
@@ -15,8 +15,8 @@ import { ShopSettingsPage } from "./components/ShopSettingsPage";
 
 export function App() {
   const [activePage, setActivePage] = useState<NavId>("dashboard");
-  const [shopName, setShopName] = useState("SmartZone Mobile");
-  const [ownerName, setOwnerName] = useState("Tariqul Islam");
+  const [shopName, setShopName] = useState("Phone Planet");
+  const [ownerName, setOwnerName] = useState("Suvo");
 
   const renderPage = () => {
     switch (activePage) {
