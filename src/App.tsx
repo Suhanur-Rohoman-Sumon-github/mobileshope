@@ -28,14 +28,14 @@ export function App() {
         return <DevicesPage onNavigate={setActivePage} />;
       case "accessories":
         return <AccessoriesPage onNavigate={setActivePage} />;
-      case "imei":
-        return <ImeiStockPage />;
-      case "low-stock":
-        return <LowStockAlertsPage onNavigate={setActivePage} />;
+      // case "imei":
+      //   return <ImeiStockPage />;
+      // case "low-stock":
+      //   return <LowStockAlertsPage onNavigate={setActivePage} />;
       case "sales":
         return <SalesInvoicesPage onNavigate={setActivePage} />;
-      case "suppliers":
-        return <PurchasesSuppliersPage />;
+      // case "suppliers":
+      //   return <PurchasesSuppliersPage />;
       case "repairs":
         return <RepairServicingPage />;
       case "customers":

@@ -70,27 +70,27 @@ const NAV_GROUPS: NavGroup[] = [
       { id: "devices", label: "Mobile Phones", icon: Smartphone },
       { id: "accessories", label: "Accessories & Parts", icon: Headphones },
 
-      {
-        id: "low-stock",
-        label: "Low Stock Alerts",
-        icon: AlertTriangle,
-        badge: 8,
-        badgeColor: "red",
-      },
+      // {
+      //   id: "low-stock",
+      //   label: "Low Stock Alerts",
+      //   icon: AlertTriangle,
+      //   badge: 8,
+      //   badgeColor: "red",
+      // },
     ],
   },
   {
     title: "Operations",
     items: [
       { id: "sales", label: "Sales & Invoices", icon: Receipt },
-      { id: "suppliers", label: "Purchases & Suppliers", icon: Truck },
-      {
-        id: "repairs",
-        label: "Repair & Servicing",
-        icon: Wrench,
-        badge: 4,
-        badgeColor: "amber",
-      },
+      // { id: "suppliers", label: "Purchases & Suppliers", icon: Truck },
+      // {
+      //   id: "repairs",
+      //   label: "Repair & Servicing",
+      //   icon: Wrench,
+      //   badge: 4,
+      //   badgeColor: "amber",
+      // },
     ],
   },
   {

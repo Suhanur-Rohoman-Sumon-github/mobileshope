@@ -9,6 +9,7 @@ import {
   Trash2,
   User,
   Phone,
+  MapPin,
   Banknote,
   CreditCard,
   Wallet,
@@ -44,6 +45,7 @@ interface InvoiceData {
   invoiceNo: string;
   date: string;
   customerName: string;
+  customerAddress: string;
   customerPhone: string;
   items: CartItem[];
   subtotal: number;
@@ -57,6 +59,75 @@ interface InvoiceData {
 
 const formatBDT = (amount: number) =>
   `৳${new Intl.NumberFormat("en-BD").format(Math.round(amount))}`;
+
+const formatAmountPlain = (amount: number) =>
+  new Intl.NumberFormat("en-BD").format(Math.round(amount));
+
+const numberToWordsBDT = (amount: number): string => {
+  const num = Math.round(amount);
+  if (num === 0) return "Zero Taka Only";
+
+  const ones = [
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
+  ];
+  const tens = [
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
+  ];
+
+  const twoDigits = (n: number): string => {
+    if (n < 20) return ones[n];
+    return `${tens[Math.floor(n / 10)]}${n % 10 ? " " + ones[n % 10] : ""}`;
+  };
+
+  const threeDigits = (n: number): string => {
+    if (n === 0) return "";
+    if (n < 100) return twoDigits(n);
+    return `${ones[Math.floor(n / 100)]} Hundred${
+      n % 100 ? " " + twoDigits(n % 100) : ""
+    }`;
+  };
+
+  let result = "";
+  const crore = Math.floor(num / 10000000);
+  const lakh = Math.floor((num % 10000000) / 100000);
+  const thousand = Math.floor((num % 100000) / 1000);
+  const rest = num % 1000;
+
+  if (crore > 0) result += `${threeDigits(crore)} Crore `;
+  if (lakh > 0) result += `${twoDigits(lakh)} Lakh `;
+  if (thousand > 0) result += `${twoDigits(thousand)} Thousand `;
+  if (rest > 0) result += `${threeDigits(rest)}`;
+
+  return `${result.trim()} Taka Only`;
+};
 
 const INITIAL_CATALOG: CatalogItem[] = [
   {
@@ -151,6 +222,7 @@ export const POSBilling: React.FC = () => {
   // Customer & Billing State
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>("flat");
   const [discountValue, setDiscountValue] = useState("");
   const [vatPercent, setVatPercent] = useState<number>(0);
@@ -238,6 +310,7 @@ export const POSBilling: React.FC = () => {
     setAmountPaidInput("");
     setCustomerName("");
     setCustomerPhone("");
+    setCustomerAddress("");
   };
 
   // Totals Calculation
@@ -283,14 +356,16 @@ export const POSBilling: React.FC = () => {
     );
 
     const invoice: InvoiceData = {
-      invoiceNo: `INV-${new Date().getFullYear()}-${String(
+      invoiceNo: `${new Date().getFullYear()}-${String(
         Math.floor(1000 + Math.random() * 9000),
       )}`,
-      date: new Date().toLocaleString("en-BD", {
-        dateStyle: "medium",
-        timeStyle: "short",
+      date: new Date().toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
       }),
       customerName: customerName.trim() || "Walk-in Customer",
+      customerAddress: customerAddress.trim() || "Dhaka, Bangladesh",
       customerPhone: customerPhone.trim() || "N/A",
       items: cart,
       subtotal: totals.subtotal,
@@ -475,11 +550,21 @@ export const POSBilling: React.FC = () => {
                   className="w-full rounded-lg border border-slate-200 py-1.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
+              <div className="relative sm:col-span-2">
+                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                  placeholder="Customer Address (Optional)"
+                  className="w-full rounded-lg border border-slate-200 py-1.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 
           {/* Cart Items */}
-          <div className="flex-1 divide-y divide-slate-100 overflow-y-auto p-4 max-h-80">
+          <div className="max-h-80 flex-1 divide-y divide-slate-100 overflow-y-auto p-4">
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Receipt className="mb-2 h-9 w-9 text-slate-300" />
@@ -593,7 +678,7 @@ export const POSBilling: React.FC = () => {
                         prev === "flat" ? "percent" : "flat",
                       )
                     }
-                    className="border-l border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-r-lg"
+                    className="rounded-r-lg border-l border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
                     {discountType === "flat" ? "৳" : "%"}
                   </button>
@@ -720,12 +805,12 @@ export const POSBilling: React.FC = () => {
         </div>
       </div>
 
-      {/* Printable Invoice Modal */}
+      {/* Printable Cash Memo Modal */}
       {completedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm print:static print:bg-white print:p-0">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl print:max-w-none print:rounded-none print:shadow-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm print:static print:bg-white print:p-0">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:shadow-none">
             {/* Modal Controls (hidden on print) */}
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 print:hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 print:hidden">
               <div className="flex items-center gap-2 text-emerald-600">
                 <CheckCircle2 className="h-5 w-5" />
                 <span className="text-sm font-bold">
@@ -741,122 +826,308 @@ export const POSBilling: React.FC = () => {
               </button>
             </div>
 
-            {/* Printable Receipt Body */}
-            <div className="space-y-4 text-sm text-slate-800">
-              <div className="text-center">
-                <h2 className="text-xl font-bold text-slate-900">
-                  SmartZone Mobile
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Level 4, Bashundhara City / Jamuna Future Park • +880
-                  1700-000000
-                </p>
+            {/* CASH MEMO SHEET */}
+            <div
+              className="bg-white text-slate-900"
+              style={{
+                WebkitPrintColorAdjust: "exact",
+                printColorAdjust: "exact",
+              }}
+            >
+              {/* Two-Tone Header Banner */}
+              <div className="relative flex min-h-[118px] items-stretch overflow-hidden bg-white">
+                {/* Left Dark Navy Block */}
+                <div className="relative z-10 flex w-[52%] flex-col justify-center bg-[#132642] px-6 py-4 text-white">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-200">
+                    CALL NOW
+                  </p>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-sm font-bold tracking-wide">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#132642]">
+                      <Phone className="h-2.5 w-2.5" />
+                    </span>
+                    <span>+880 1303-373523</span>
+                  </div>
+                  <p className="mt-2 text-[10px] font-semibold uppercase leading-tight text-slate-100">
+                    MOTALEB PLAZA SHOPPING MALL.
+                  </p>
+                  <p className="text-[10px] leading-tight text-slate-300">
+                    Level#05 shop, Lift#04, Elephant Road/Bangla Motor, Dhaka,
+                    Bangladesh.
+                  </p>
+                </div>
+
+                {/* Folded Ribbon Accent Behind Overlap */}
+                <div
+                  className="absolute left-[48%] top-2 z-0 h-14 w-16 bg-[#2c7cb0]"
+                  style={{ transform: "skewY(22deg)" }}
+                />
+
+                {/* Right Cyan Banner Overlapping Left Block */}
+                <div className="relative z-20 -ml-10 my-auto flex flex-1 flex-col items-center justify-center bg-[#4F39F6] px-5 py-4 text-center shadow-md">
+                  <h2 className="text-lg font-extrabold uppercase tracking-wide text-white sm:text-xl">
+                    Phone Planet
+                  </h2>
+                  <div className="mt-1.5 bg-[#132642] px-3 py-0.5 text-[10px] font-medium tracking-wide text-white">
+                    Buy sell || Repair || Service || Accessories || Warranty
+                  </div>
+                </div>
               </div>
 
-              <div className="flex justify-between border-y border-dashed border-slate-300 py-2.5 text-xs">
-                <div>
-                  <p>
-                    <span className="font-semibold">Invoice:</span>{" "}
-                    {completedInvoice.invoiceNo}
-                  </p>
-                  <p>
-                    <span className="font-semibold">Date:</span>{" "}
-                    {completedInvoice.date}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p>
-                    <span className="font-semibold">Customer:</span>{" "}
-                    {completedInvoice.customerName}
-                  </p>
-                  <p>
-                    <span className="font-semibold">Phone:</span>{" "}
-                    {completedInvoice.customerPhone}
-                  </p>
-                </div>
-              </div>
-
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-1.5">Item & IMEI</th>
-                    <th className="py-1.5 text-center">Qty</th>
-                    <th className="py-1.5 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {completedInvoice.items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="py-2">
-                        <p className="font-semibold text-slate-900">
-                          {item.name}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-500">
-                          {item.soldImei} • {item.warranty}
-                        </p>
-                      </td>
-                      <td className="py-2 text-center">{item.qty}</td>
-                      <td className="py-2 text-right font-semibold">
-                        {formatBDT(item.price * item.qty)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="space-y-1 border-t border-dashed border-slate-300 pt-3 text-xs">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span>{formatBDT(completedInvoice.subtotal)}</span>
-                </div>
-                {completedInvoice.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount</span>
-                    <span>-{formatBDT(completedInvoice.discountAmount)}</span>
-                  </div>
-                )}
-                {completedInvoice.vatAmount > 0 && (
-                  <div className="flex justify-between">
-                    <span>VAT</span>
-                    <span>+{formatBDT(completedInvoice.vatAmount)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between pt-1 text-sm font-bold text-slate-900">
-                  <span>Grand Total ({completedInvoice.paymentMethod})</span>
-                  <span>{formatBDT(completedInvoice.grandTotal)}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Paid</span>
-                  <span>{formatBDT(completedInvoice.amountPaid)}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>
-                    {completedInvoice.changeDue >= 0 ? "Change" : "Due"}
+              {/* Memo Body */}
+              <div className="px-6 pb-6 pt-4">
+                {/* Centered CASH MEMO Badge */}
+                <div className="mb-5 flex justify-center">
+                  <span className="bg-[#132642] px-5 py-1 text-sm font-extrabold uppercase tracking-widest text-white">
+                    CASH MEMO
                   </span>
-                  <span>{formatBDT(Math.abs(completedInvoice.changeDue))}</span>
+                </div>
+
+                {/* Customer & Memo Metadata */}
+                <div className="space-y-2.5 text-xs font-semibold text-[#132642]">
+                  {/* SL NO & DATE */}
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-2">
+                      <span className="uppercase">SL NO.</span>
+                      <span className="border-b border-slate-400 px-2 font-mono text-xs font-bold text-slate-800">
+                        {completedInvoice.invoiceNo}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="uppercase">DATE</span>
+                      <span className="min-w-[130px] border border-slate-400 px-2.5 py-0.5 text-center font-mono text-xs font-semibold text-slate-800">
+                        {completedInvoice.date}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* NAME */}
+                  <div className="flex items-baseline gap-2">
+                    <span className="shrink-0 uppercase">NAME:</span>
+                    <span className="flex-1 border-b border-slate-400 pb-0.5 font-medium text-slate-900">
+                      {completedInvoice.customerName}
+                    </span>
+                  </div>
+
+                  {/* ADDRESS */}
+                  <div className="flex items-baseline gap-2">
+                    <span className="shrink-0 uppercase">ADDRESS:</span>
+                    <span className="flex-1 border-b border-slate-400 pb-0.5 font-medium text-slate-900">
+                      {completedInvoice.customerAddress}
+                    </span>
+                  </div>
+
+                  {/* CUSTOMER MOBILE NO */}
+                  <div className="flex items-baseline gap-2">
+                    <span className="shrink-0 uppercase">
+                      CUSTOMER MOBILE NO:
+                    </span>
+                    <span className="flex-1 border-b border-slate-400 pb-0.5 font-mono font-medium text-slate-900">
+                      {completedInvoice.customerPhone}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Main Bordered Table */}
+                <div className="mt-4 border border-slate-500 h-full">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-500 bg-slate-200 text-[#132642]">
+                        <th className="w-10 border-r border-slate-500 py-1.5 text-center font-bold uppercase">
+                          SL
+                        </th>
+                        <th className="border-r border-slate-500 px-3 py-1.5 text-center font-bold uppercase">
+                          DESCRIPTION
+                        </th>
+                        <th className="w-14 border-r border-slate-500 py-1.5 text-center font-bold uppercase">
+                          QTY
+                        </th>
+                        <th className="w-24 border-r border-slate-500 px-2 py-1.5 text-center font-bold uppercase">
+                          RATE
+                        </th>
+                        <th className="w-28 px-2 py-1.5 text-center font-bold uppercase">
+                          AMOUNT
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {completedInvoice.items.map((item, idx) => (
+                        <tr key={item.id} className="align-top text-slate-900">
+                          <td className="border-r border-slate-500 py-2 text-center font-semibold">
+                            {idx + 1}
+                          </td>
+                          <td className="border-r border-slate-500 px-3 py-2">
+                            <p className="font-semibold text-slate-900">
+                              {item.name}
+                            </p>
+                            <p className="font-mono text-[10px] text-slate-500">
+                              IMEI/SKU: {item.soldImei} • {item.warranty}
+                            </p>
+                          </td>
+                          <td className="border-r border-slate-500 py-2 text-center font-semibold">
+                            {item.qty}
+                          </td>
+                          <td className="border-r border-slate-500 px-2 py-2 text-right">
+                            {formatAmountPlain(item.price)}
+                          </td>
+                          <td className="px-2 py-2 text-right font-semibold">
+                            {formatAmountPlain(item.price * item.qty)}
+                          </td>
+                        </tr>
+                      ))}
+
+                      {/* Empty Spacer Row so the Memo maintains classic height */}
+                      <tr className="h-32">
+                        <td className="border-r border-slate-500" />
+                        <td className="border-r border-slate-500" />
+                        <td className="border-r border-slate-500" />
+                        <td className="border-r border-slate-500" />
+                        <td />
+                      </tr>
+
+                      {/* Optional Discount / VAT Rows */}
+                      {(completedInvoice.discountAmount > 0 ||
+                        completedInvoice.vatAmount > 0) && (
+                        <>
+                          <tr className="border-t border-slate-400 text-[11px] text-slate-700">
+                            <td className="border-r border-slate-500" />
+                            <td className="border-r border-slate-500" />
+                            <td
+                              colSpan={2}
+                              className="border-r border-slate-500 px-2 py-1 text-right font-semibold uppercase"
+                            >
+                              Subtotal
+                            </td>
+                            <td className="px-2 py-1 text-right font-semibold">
+                              {formatAmountPlain(completedInvoice.subtotal)}
+                            </td>
+                          </tr>
+                          {completedInvoice.discountAmount > 0 && (
+                            <tr className="border-t border-slate-300 text-[11px] text-emerald-700">
+                              <td className="border-r border-slate-500" />
+                              <td className="border-r border-slate-500" />
+                            </tr>
+                          )}
+                          {completedInvoice.vatAmount > 0 && (
+                            <tr className="border-t border-slate-300 text-[11px] text-slate-700">
+                              <td className="border-r border-slate-500" />
+                              <td className="border-r border-slate-500" />
+                              <td
+                                colSpan={2}
+                                className="border-r border-slate-500 px-2 py-1 text-right font-semibold uppercase"
+                              >
+                                VAT
+                              </td>
+                              <td className="px-2 py-1 text-right font-semibold">
+                                +{formatAmountPlain(completedInvoice.vatAmount)}
+                              </td>
+                            </tr>
+                          )}
+                        </>
+                      )}
+
+                      {/* TOTAL AMOUNT Row */}
+                      <tr className="border-t border-slate-500 bg-slate-50/70">
+                        <td className="border-r border-slate-500 py-1.5" />
+                        <td className="border-r border-slate-500 px-3 py-1.5 text-[10px] text-slate-500">
+                          Paid via {completedInvoice.paymentMethod}:{" "}
+                          {formatBDT(completedInvoice.amountPaid)} •{" "}
+                          {completedInvoice.changeDue >= 0 ? "Change" : "Due"}:{" "}
+                          {formatBDT(Math.abs(completedInvoice.changeDue))}
+                        </td>
+                        <td
+                          colSpan={2}
+                          className="border-r border-slate-500 px-2 py-1.5 text-center text-[11px] font-extrabold uppercase text-[#132642]"
+                        >
+                          TOTAL AMOUNT
+                        </td>
+                        <td className="px-2 py-1.5 text-right text-sm font-extrabold text-[#132642]">
+                          {formatBDT(completedInvoice.grandTotal)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* AMOUNT IN WORDS Bar */}
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="shrink-0 bg-[#132642] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                    AMOUNT IN WORDS:
+                  </span>
+                  <span className="flex-1 border-b border-slate-400 pb-0.5 text-xs font-semibold text-slate-800">
+                    {numberToWordsBDT(completedInvoice.grandTotal)}
+                  </span>
+                </div>
+
+                {/* Footer & Signature */}
+                <div className="mt-10 flex items-end justify-between">
+                  <div>
+                    <p className="text-[10px] text-slate-500">
+                      Sold items are non-returnable, except for warranty claims
+                      or manufacturing defects.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Warranty is applicable only to products specifically
+                      mentioned on this memo.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Physical damage, water damage, burning and misuse are not
+                      covered under warranty.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Please check the product properly before leaving the shop.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Warranty claims must be accompanied by the original cash
+                      memo.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Any warranty service is subject to the agreed warranty
+                      period and conditions.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Accessories carry no warranty unless specifically
+                      mentioned.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Please keep this cash memo for future reference.
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Thank You for Choosing Phone Planet !
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-10 flex items-end justify-between gap-6">
+                  <div className="flex items-end gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-[#132642]">
+                      Customer
+                    </span>
+                    <span className="inline-block w-36 border-b border-slate-500" />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-[#132642]">
+                      Shop Signature
+                    </span>
+                    <span className="inline-block w-36 border-b border-slate-500" />
+                  </div>
                 </div>
               </div>
-
-              <p className="pt-2 text-center text-[11px] text-slate-400">
-                Thank you for shopping with SmartZone Mobile! Keep this invoice
-                for warranty support.
-              </p>
             </div>
 
             {/* Print & Close Actions */}
-            <div className="mt-6 flex gap-3 print:hidden">
+            <div className="flex gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4 print:hidden">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#132642] py-2.5 text-sm font-semibold text-white hover:bg-[#1b355c]"
               >
                 <Printer className="h-4 w-4" />
-                Print Invoice
+                Print Cash Memo
               </button>
               <button
                 type="button"
                 onClick={() => setCompletedInvoice(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
               >
                 New Sale
               </button>
