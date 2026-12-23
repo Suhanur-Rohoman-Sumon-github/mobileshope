@@ -93,7 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Management",
     items: [
-      // { id: "customers", label: "Customers & Warranty", icon: Users },
+      
       { id: "reports", label: "Reports & Profit", icon: BarChart3 },
       { id: "settings", label: "Shop Settings", icon: Settings },
     ],
